@@ -48,7 +48,7 @@
 
   function status(r, today) {
     if (r.결과물등록일) return "완료";
-    return r.예정일 > today ? "진행" : "지연";
+    return r.예정일 >= today ? "진행" : "지연";
   }
 
   // 남기는 쪽: ① 결과물등록일 있음 ② 예정일 늦음 ③ 파일에서 아래 줄
