@@ -28,7 +28,7 @@ td .tag{padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600}
 details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 summary{cursor:pointer;font-weight:600}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
-button,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button,select,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 #check{font-weight:600}
 </style>
 </head>
@@ -38,6 +38,7 @@ button,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px soli
 <p class="lead">결산 일정과 항목별 완료 여부를 한 화면에서 보는 개인 학습 사이트 · 가상 회사 · 합성 데이터 사용</p>
 
 <div class="flow" id="flow">불러오는 중…</div>
+<div class="tools" style="margin:0 0 12px"><label for="role">담당</label> <select id="role"><option value="">전체</option></select> <span id="roleNote" class="lead" style="margin:0"></span></div>
 <div class="kpi" id="kpi"></div>
 
 <div class="wrap"><table>
@@ -78,11 +79,27 @@ button,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px soli
     const r = CloseBoard.process(CloseBoard.parseCSV(csv), today);
     $("flow").innerHTML = `원천 ${r.raw}건 → 제외 ${r.excluded.length} · 중복 ${r.dup.length} → 표시 ${r.shown.length}건` +
       `<small>기준일 ${today} · 출처 ${esc(meta["출처"])}</small>`;
-    const n = s => r.shown.filter(x => x.상태 === s).length;
-    $("kpi").innerHTML = ["지연", "진행", "완료"].map(s => `<span class="s-${s}">${s} ${n(s)}</span>`).join("");
-    $("rows").innerHTML = r.shown.map((x, i) =>
-      `<tr><td>${i + 1}</td><td><span class="tag s-${x.상태}">${x.상태}</span></td><td>${esc(x.항목명)}</td>` +
-      `<td>${esc(x.담당역할)}</td><td>${x.예정일}</td><td>${x.결과물등록일 || "-"}</td></tr>`).join("");
+    // 담당 고르기 — 주소 끝 ?담당=회계 담당 B 로도 열 수 있음
+    const sel = $("role");
+    CloseBoard.roles(r.shown).forEach(v => sel.add(new Option(v, v)));
+    const q = new URLSearchParams(location.search).get("담당");
+    if (q && CloseBoard.roles(r.shown).includes(q)) sel.value = q;
+    let view = r.shown;
+    const draw = () => {
+      view = CloseBoard.byRole(r.shown, sel.value);
+      const n = s => view.filter(x => x.상태 === s).length;
+      $("kpi").innerHTML = ["지연", "진행", "완료"].map(s => `<span class="s-${s}">${s} ${n(s)}</span>`).join("");
+      $("roleNote").textContent = sel.value ? `${sel.value} ${view.length}건 / 전체 ${r.shown.length}건` : "";
+      $("rows").innerHTML = view.map((x, i) =>
+        `<tr><td>${i + 1}</td><td><span class="tag s-${x.상태}">${x.상태}</span></td><td>${esc(x.항목명)}</td>` +
+        `<td>${esc(x.담당역할)}</td><td>${x.예정일}</td><td>${x.결과물등록일 || "-"}</td></tr>`).join("");
+      $("check").textContent = "";
+    };
+    sel.onchange = () => {
+      const u = new URL(location); sel.value ? u.searchParams.set("담당", sel.value) : u.searchParams.delete("담당");
+      history.replaceState(null, "", u); draw();
+    };
+    draw();
     const out = [...r.excluded.map(x => ({ ...x, k: "제외" })), ...r.dup.map(x => ({ ...x, k: "중복" }))];
     $("exSum").textContent = `제외 ${r.excluded.length} · 중복 ${r.dup.length} — 이유 보기`;
     $("ex").innerHTML = out.map(x =>
@@ -90,17 +107,17 @@ button,label.btn{font:inherit;padding:6px 14px;border-radius:8px;border:1px soli
 
     $("down").onclick = () => {
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([CloseBoard.toCSV(r.shown)], { type: "text/csv" }));
+      a.href = URL.createObjectURL(new Blob([CloseBoard.toCSV(view)], { type: "text/csv" }));
       a.download = `close-board_${today}.csv`; a.click();
     };
     $("up").onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       const back = CloseBoard.parseCSV(await f.text());   // 파일은 브라우저 안에서만 읽는다
-      const same = back.length === r.shown.length &&
-        back.every((x, i) => x.항목명 === r.shown[i].항목명 && x.상태 === r.shown[i].상태);
+      const same = back.length === view.length &&
+        back.every((x, i) => x.항목명 === view[i].항목명 && x.상태 === view[i].상태);
       $("check").textContent = same
         ? `✓ 다시 불러온 ${back.length}건 — 화면과 같은 건수·같은 순서`
-        : `✗ 다시 불러온 ${back.length}건 — 화면(${r.shown.length}건)과 다름`;
+        : `✗ 다시 불러온 ${back.length}건 — 화면(${view.length}건)과 다름`;
     };
   } catch (err) {
     $("flow").textContent = "데이터를 불러오지 못했습니다: " + err.message;
