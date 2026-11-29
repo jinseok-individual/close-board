@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -63,5 +63,35 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
+      # 첫 배포가 GitHub 쪽 일시 오류(Fetching artifact metadata failed)로 실패하면 30초 뒤 한 번 더
       - id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [check, deploy]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: 실패하면 이슈 열기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          NOW=$(TZ=Asia/Seoul date "+%Y-%m-%d %H:%M")
+          cat > body.md <<EOF
+          - 언제: $NOW (한국 시각)
+          - 무엇이: ${{ github.event_name }} 실행 · 판 ${GITHUB_SHA:0:7}
+          - 검사: ${{ needs.check.result }} · 배포: ${{ needs.deploy.result }}
+          - 실행 기록: $RUN_URL
+
+          닫기 전에 세 줄: 무엇이 깨졌나 · 언제 알았나 · 무엇으로 되돌렸나 (깨져 있던 시간 n분)
+          EOF
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "[자동] 실행 실패 — $NOW · $RUN_URL" --body-file body.md
