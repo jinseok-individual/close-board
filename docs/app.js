@@ -84,7 +84,11 @@
   const esc = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   const toCSV = rows => "﻿" + [COLS.join(","), ...rows.map(r => COLS.map(c => esc(String(r[c] ?? ""))).join(","))].join("\n") + "\n";
 
-  const api = { parseCSV, process, toCSV, COLS };
+  // 담당 고르기 (Sprint 4): 고른 담당역할의 줄만 — 순서(지연 → 진행 → 완료)는 그대로
+  const roles = rows => [...new Set(rows.map(r => r.담당역할.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+  const byRole = (rows, role) => role ? rows.filter(r => r.담당역할.trim() === role) : rows;
+
+  const api = { parseCSV, process, toCSV, COLS, roles, byRole };
   if (typeof module !== "undefined") module.exports = api;
   root.CloseBoard = api;
 })(typeof window !== "undefined" ? window : globalThis);
