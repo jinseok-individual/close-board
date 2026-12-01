@@ -1,43 +1,64 @@
+# 월 결산 현황판 — 주경야독 2026 개인 학습 프로젝트
+
 흐름: 결산 담당자가 담당(역할)을 고르면, 그 담당의 지연 건수와 항목이 맨 위에 보인다.
 
 사이트: https://kwang1541.github.io/close-board/
-
-# 월 결산 현황판 — 주경야독 2026 개인 학습 프로젝트
-
 데이터: 합성(지어낸 자료) · 가상 회사 · 실존 인물·회사 없음 · 기준일은 화면에 표시
 
-## 무엇을 하는가
-사용자 역할 · 할 수 있는 일 하나 · 하지 않는 일
+## ① 무엇을 하는 사이트인가
+- 하는 일: 합성 결산 일정 32건을 규칙대로 걸러(제외 · 중복) 항목마다 지연 · 진행 · 완료를 판정하고, 지연이 맨 위에 오게 보여 준다. 담당을 고르면 그 담당 것만 보이고, 보이는 결과를 CSV로 내려받을 수 있다.
+- 하지 않는 일: 실제 회사 일정·ERP 연결 · 로그인 · 담당자에게 알림 보내기 · 일정 입력·수정은 하지 않는다.
+- 화면 읽는 법
+  - 맨 위 줄 「원천 N건 → 제외 X · 중복 Y → 표시 K건 · 기준일 · 출처」 — 원천에서 무엇이 빠졌는지는 아래 「제외·중복 — 이유 보기」를 펼치면 줄 번호와 이유가 보인다.
+  - 「담당」 고르기 — 주소 끝에 `?담당=회계 담당 B` 를 붙여 열어도 된다(그 담당만 골라진 화면을 주소로 보낼 수 있음).
+  - 맨 아래 줄 「마지막 갱신 · 검사 n/N 통과 · 판(커밋 앞 7자리)」 — 갱신 시각이 하루 넘게 그대로면 자동 실행이 멈춘 것이다.
+- 기준일: 배포된 사이트는 그날(한국 시각), 내 PC에서 열면 `docs/data/meta.json` 의 고정 기준일(2026-11-10).
+
+## ② 내 계정으로 가져가 켜는 법
+1. 이 저장소 오른쪽 위 **Fork** → **Create fork**.
+2. 내 저장소 **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 고른다.
+3. 내 저장소 **Actions** 탭을 연다. fork한 저장소는 워크플로가 꺼져 있어 영어 안내와 함께 초록 버튼 **I understand my workflows, go ahead and enable them** 이 보인다 → 누른다. 이걸 눌러야 예약 실행도 돈다.
+4. 왼쪽 **검사 후 배포** → 오른쪽 **Run workflow** → 브랜치 `main` 그대로 → **Run workflow**.
+5. 2~3분 뒤 `https://<내 계정>.github.io/close-board/` 를 연다. 맨 아래에 「마지막 갱신 … · 검사 10/10 통과 · 판 …」이 보이면 성공.
+6. 실패하면 이슈가 자동으로 열리게(③ 마지막 줄) 하려면 **Settings → General → Features → Issues** 를 켠다. fork한 저장소는 Issues가 꺼진 채로 만들어진다. 라벨은 필요 없다.
+7. 실패 알림 메일: 오른쪽 위 내 사진 → **Settings → Notifications → System → Actions** 에서 **Email** 과 **Only notify for failed workflows** 를 고른다.
+
+## ③ 무엇이 언제 자동으로 도는가 — `.github/workflows/check-deploy.yml`
+| 언제 | 무엇이 도는가 | 눈으로 보는 곳 |
+|---|---|---|
+| PR을 열거나 고칠 때 | 검사표 10줄(check)만. 배포하지 않고, 빨강이어도 이슈를 열지 않는다 | PR 화면의 Checks |
+| main에 병합될 때 | 검사 → 통과했을 때만 배포(deploy) | Actions · 사이트 맨 아래 「판」 |
+| Actions에서 Run workflow 를 누를 때 | 병합 때와 같다 | Actions |
+| 매일 예약(한국 시각 07:17 설정) | 병합 때와 같다. 실제로는 몇 시간 늦게 도는 날이 많다(11/26 13:10 · 11/27 13:16) | 사이트 맨 아래 「마지막 갱신」 |
+| 배포가 GitHub 쪽 일시 오류로 실패할 때 | 30초 쉬고 한 번 더 올린다(11/25 · 11/28 · 11/29 같은 오류) | Actions 의 deploy 단계 |
+| 위 실행(PR 제외)에서 검사나 배포가 실패할 때 | 이슈 「[자동] 실행 실패 — 날짜 · 실행 링크」가 열리고 알림 메일이 온다. 검사가 실패하면 배포가 멈춰 사이트 판은 그대로 | Issues · 메일 |
+
+- 실수가 main에 들어가면: 병합한 PR 화면의 **Revert** → 생긴 되돌림 PR 병합 → 초록과 새 판을 확인 → 자동 이슈에 세 줄 남기고 닫는다. 11/30에 해 보니 깨져 있던 시간 6분(#16 → #17 → #18).
+- 실패한 실행의 **Re-run** 은 누르지 않는다. 같은 실행 안에 올릴 파일이 두 벌 생겨 또 실패한다(11/30 확인) → **Run workflow** 로 새로 돌린다.
+
+## ④ 데이터 규칙과 검사표, 규칙을 바꾸는 순서
+- 규칙 정본: `docs/data/RULES.md` (칸 · 중복 · 정렬 · 제외 · 상태 판정과 경계 사례)
+- 처리 코드: `docs/app.js` (화면과 검사가 같은 코드를 쓴다)
+- 데이터: `docs/data/close_schedule.csv` (합성 32건) · `docs/data/meta.json` (고정 기준일 · 출처)
+- 검사표: `tests/cases.md` (10줄, 기준일 2026-11-10 고정) · 검사 실행: `node tests/check.js`
+- 규칙을 바꾸는 순서
+  1. `RULES.md` 에서 바꿀 규칙 문장을 먼저 고친다.
+  2. `tests/cases.md` 에 바뀐 규칙의 기대값 줄을 사람이 먼저 적는다(AI 결과를 보기 전에).
+  3. `docs/app.js` 를 고친다.
+  4. 새 브랜치로 PR → Checks 가 초록인지 본다. 빨강이면 로그의 「✗ n번 줄 · 기대 · 실제」를 읽는다.
+  5. 병합 뒤 Actions 초록 · 사이트 판이 바뀌었는지 본다. 이상하면 ③의 Revert.
 
 ## 진행 — Sprint와 Release
 - Sprint 계획·회고: Issues → 라벨 `sprint`
 - 일정: Issues → Milestones (Sprint 1~8 · 달력 한 주씩)
 - 판(버전): Releases (E2E 선언 Release = v1.0.0)
 
-## 처음 보는 사람이 여는 법
-(회차 4·8에서 실제로 해 본 뒤 고칩니다 — 작동하지 않는 순서를 완성된 안내처럼 남기지 않습니다)
-1. 이 저장소를 fork 합니다
-2. Settings → Pages → Source: GitHub Actions
-3. Actions → check-deploy.yml → Run workflow (데이터 첫 갱신·배포)
-4. 1~2분 뒤 https://<내 계정>.github.io/<저장소>/ 를 엽니다
-
-## 자료 한 건 바꾸고 배포하기
-변경 → PR → 검사 → 병합 → Actions → Pages 확인 (실행해 본 명령·경로만 적음)
-
 ## 문제가 생기면
 빈 입력·잘못된 자료 / 자동 검사·배포 실패 / 이전 판으로 돌아가기 → RUNBOOK.md (회차 7)
 
 ## 자료와 한계
-모의 AI 출력/실제 호출 구분 · 미완 기능 · 이후 관리: 소유자 본인 / 코치 지원 종료 2026-12-31
+- 「검사 10/10」은 검사표 10줄에 대한 숫자다. 검사표 밖에서 틀린 판정은 이 숫자로 알 수 없다.
+- 이후 관리: 소유자 본인 / 코치 지원 종료 2026-12-31
 
 ## 증거 길잡이
-요구 이슈(회차 1) / 대표 PR / 검사(Actions) / Sprint 이슈와 LEARNING-LOG / Release / 인계 기록(HANDOVER)
-
----
-### 이 시작 틀을 받은 뒤 처음 5분 (다 하면 이 절은 지워도 됩니다)
-먼저: 공개 화면(프로필 이름 칸 · 저장소 이름·설명 · README · 사이트 · 이슈 · 커밋)에는 실명과 회사명을 쓰지 않습니다. 프로필 Name 칸은 비우거나 별칭으로 두고, Settings → Emails에서 'Keep my email addresses private'를 켜 두면 커밋에 메일이 남지 않습니다.
-1. Issues → Labels → New label: `sprint`, `customer` 두 개를 만듭니다(나머지 `enhancement`·`bug`는 기본 라벨입니다).
-2. Issues → Milestones → New milestone: `Sprint 1`~`Sprint 8`(마감일 11/15 · 11/22 · 11/29 · 12/6 · 12/13 · 12/20 · 12/27 · 12/31).
-3. Settings → Collaborators → Add people: 코치 2인을 초대합니다(공지에 적힌 메일 또는 GitHub 사용자 이름).
-4. Issues → New issue → 「Sprint 계획·회고」로 Sprint 1 이슈를 엽니다.
-이슈 양식(Issue forms)이 보이지 않으면 GitHub 화면이 바뀐 것일 수 있습니다. 빈 이슈에 양식의 칸 이름을 그대로 적어도 됩니다.
+요구 이슈(회차 1) #2 / 대표 PR #11 · #19 / 검사(Actions) / Sprint 이슈와 LEARNING-LOG / Release / 되돌리기 #16 → #17 → #18
