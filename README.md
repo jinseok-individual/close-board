@@ -17,7 +17,7 @@
 ## ② 내 계정으로 가져가 켜는 법
 1. 이 저장소 오른쪽 위 **Fork** → **Create fork**.
 2. 내 저장소 **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 고른다.
-3. 내 저장소 **Actions** 탭을 연다. fork한 저장소는 워크플로가 꺼져 있어 영어 안내와 함께 초록 버튼 **I understand my workflows, go ahead and enable them** 이 보인다 → 누른다. 이걸 눌러야 예약 실행도 돈다.
+3. 내 저장소 **Actions** 탭을 연다. fork한 저장소는 워크플로가 꺼져 있어 영어 안내와 함께 초록 버튼 **I understand my workflows, go ahead and enable them** 이 보인다 → 누른다. 그래도 워크플로는 아직 꺼져 있다(disabled) → 왼쪽 **검사 후 배포** 를 눌러 나오는 **Enable workflow** 를 한 번 더 누른다. 이 둘을 눌러야 Run workflow 와 예약 실행이 돈다(12/7 같은 조 저장소를 fork해 확인).
 4. 왼쪽 목록의 **검사 후 배포** → 오른쪽 **Run workflow** → 브랜치 `main` 그대로 → **Run workflow**. (「검사 후 배포」는 ③의 `.github/workflows/check-deploy.yml` 파일 안에 적힌 이름이다 — 같은 워크플로)
 5. 2~3분 뒤 `https://<내 계정>.github.io/close-board/` 를 연다. 맨 아래에 「마지막 갱신 … · 검사 10/10 통과 · 판 …」이 보이면 성공.
 6. 실패하면 이슈가 자동으로 열리게(③ 마지막 줄) 하려면 **Settings → General → Features → Issues** 를 켠다. fork한 저장소는 Issues가 꺼진 채로 만들어진다. 라벨은 필요 없다.
